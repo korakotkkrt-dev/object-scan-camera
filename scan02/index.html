@@ -1,9 +1,86 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102731"><title>Object Scan · สแกนเป็นโมเดล 3 มิติ</title><link rel="stylesheet" href="./style.css"><script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/controls/OrbitControls.js":"./vendor/three/OrbitControls.js"}}</script></head>
-<body><div id="bar" hidden role="status" aria-live="polite"><span id="barText"></span><progress id="barProg" hidden></progress></div><header><div class="brand">◈ OBJECT SCAN <small>รุ่นทดสอบ 0.10 · เลือกจังหวะถ่าย / กดถ่ายเอง</small></div><h1>เดินรอบวัตถุ แล้วดูโมเดลก่อตัว</h1><p>เก็บภาพหลายมุม • คำนวณบนอุปกรณ์ • หมุนดูและส่งออก 3 มิติ</p></header>
-<main><div class="views"><section class="card"><div class="label">01 / กล้อง <span id="count">0 / 32 ภาพ</span></div><div class="camera"><video id="video" autoplay playsinline muted></video><div id="frame" aria-hidden="true"></div><canvas id="liveOv" width="480" height="360" aria-hidden="true"></canvas><canvas id="liveRing" width="96" height="96" hidden title="มุมที่เก็บภาพแล้ว (เขียว/ส้ม) มุมที่ยังว่าง และตำแหน่งกล้องตอนนี้ (วงเหลือง)"></canvas><div id="cameraEmpty">วางวัตถุในกรอบ ให้มีลวดลายและแสงสม่ำเสมอ</div></div><div class="buttons"><button id="open">เปิดกล้องหลัง</button><button id="start" disabled>เริ่มสแกน</button><button id="stop" disabled class="secondary">หยุดเก็บภาพ</button><button id="resume" disabled class="secondary">เก็บภาพเพิ่ม (ต่อจากเดิม)</button></div><div class="buttons"><button id="shoot" hidden class="shoot">ถ่ายภาพ</button></div><label>จังหวะถ่ายภาพ <select id="rate"><option value="normal" selected>อัตโนมัติ ทุก 1.7 วินาที</option><option value="fast">อัตโนมัติถี่ ทุก 0.8 วินาที</option><option value="manual">กดถ่ายเอง (ยืนถ่ายทีละจุด)</option></select></label><label class="check"><input type="checkbox" id="liveOvOn" checked> ทับโมเดลที่สร้างแล้วบนภาพกล้อง <select id="liveMode"><option value="points" selected>จุด 3 มิติ (point cloud)</option><option value="surface">ผิว (เขียว/ส้ม)</option><option value="both">จุด + ผิว</option></select></label><p id="liveDiag"></p><p id="liveOvInfo"></p><p id="captureHint">เดินขยับตำแหน่งรอบวัตถุช้า ๆ อย่าหมุนกล้องอยู่กับที่ · กดสแกนใหม่เมื่อไรก็ได้ ระบบจะล้างชิ้นเดิมให้</p><label class="check"><input type="checkbox" id="liveBuild" checked> สร้างจุด 3 มิติสดระหว่างเก็บภาพ (ใช้แรงเครื่อง — ถ้าช้าหรืออุ่นให้ปิด แล้วรอกดหยุดค่อยสร้าง)</label><div id="thumbs"></div></section>
-<section class="card"><div class="label">02 / โมเดลที่คำนวณได้ <span id="revision">รอภาพ</span></div><div class="model"><canvas id="view"></canvas><div id="empty">โมเดลแรกเริ่มคำนวณเมื่อมี 8 ภาพ<br>จากนั้นอัปเดตเมื่อได้ภาพเพิ่มอีก 4 ภาพ</div></div><div class="buttons"><button id="surface" class="secondary">ผิวโมเดล</button><button id="points" class="secondary">จุด 3 มิติ</button><button id="cover" class="secondary">ความครอบคลุม</button><button id="fit" class="secondary">จัดมุมมอง</button></div><p id="stats">ยังไม่มีผลการสร้างโมเดล</p><p id="covInfo"></p></section></div>
-<section class="card" id="ovCard" hidden><div class="label">03 / ภาพที่สแกนทับกับโมเดล <span id="ovInfo"></span></div><div class="ovwrap"><canvas id="ovCanvas"></canvas></div><div class="buttons"><button id="ovPrev" class="secondary">◀ ภาพก่อน</button><button id="ovModel" class="secondary">ซ่อนโมเดล</button><button id="ovNext" class="secondary">ภาพถัดไป ▶</button></div><div class="buttons"><button id="ovDel" class="secondary" disabled>ลบภาพนี้</button><button id="ovBefore" class="secondary" disabled>ลบภาพก่อนหน้านี้ทั้งหมด</button><button id="ovUnused" class="secondary" disabled>ลบภาพที่ไม่ถูกใช้</button></div><p id="unusedInfo"></p><p>เขียว = ตรงนี้มีผิวโมเดลแล้ว · ส้ม = อยู่ในกรอบวัตถุแต่ยังไม่มีโมเดล ควรถ่ายเพิ่มจากมุมใกล้เคียง · จุดขาว = จุดที่ระบบใช้หาตำแหน่งกล้อง · แตะภาพย่อด้านบนเพื่อเลือกภาพ</p><div class="ringrow"><canvas id="ring" width="180" height="180"></canvas><div><b>มุมที่เก็บภาพแล้ว</b><p>มองจากด้านบน: ส่วนเขียว = มีภาพตั้งแต่ 2 ภาพ ส้ม = ภาพเดียว เทา = ยังไม่มี ยิ่งใกล้ศูนย์กลางคือมุมสูง จุดขาว = ตำแหน่งกล้อง</p><p id="ringHint"></p></div></div></section>
-<section class="status card" aria-live="polite"><span id="status">กำลังตรวจความพร้อมของอุปกรณ์…</span><progress id="progress" hidden></progress><p id="error"></p><button id="retry" class="secondary" disabled>คำนวณชุดภาพนี้อีกครั้ง</button><button id="cancel" class="secondary" disabled>หยุดคำนวณ</button></section>
-<section class="card controls"><div><h2>ขอบเขตและขนาด</h2><label>กรอบวัตถุในภาพ <input id="roi" type="range" min="40" max="100" value="88"> <output id="roiValue">88%</output></label><p>เก็บวัตถุไว้ในกรอบทุกมุม กรอบช่วยจำกัดพื้นที่สร้างผิว แต่พื้นหลังที่อยู่ภายในกรอบอาจติดมาด้วย</p><label>คุณภาพการคำนวณ <select id="quality"><option value="fast">เร็ว (หยาบ)</option><option value="normal" selected>ปกติ</option><option value="detailed">ละเอียด (ช้ากว่า กินแบตมากกว่า)</option></select></label><label class="check"><input type="checkbox" id="deshade"> ลดผลของเงาและแสงที่เปลี่ยนระหว่างภาพ (ทดลอง — ช่วยได้เล็กน้อย อาจลดจำนวนจุดในภาพที่แสงปกติ)</label><button id="measure" class="secondary" disabled>เลือก 2 จุดบนผิวเพื่อตั้งขนาดจริง</button><label>ระยะจริงระหว่างจุด (เมตร) <input id="length" type="number" min="0.001" step="0.01" value="0.10"></label><button id="scale" disabled>ใช้ขนาดนี้</button><p id="scaleInfo">ยังไม่มีสเกลอ้างอิง ระยะในโมเดลไม่ใช่เมตร</p></div>
-<div><h2>เก็บงาน</h2><div class="buttons"><button id="ply" disabled>ดาวน์โหลดโมเดล PLY</button><button id="photos" class="secondary" disabled>เก็บภาพไว้ใช้ WebODM</button><button id="report" class="secondary" disabled>บันทึกข้อมูลการสร้าง</button><button id="recBtn" class="secondary">บันทึกการทำงานไว้ให้ดู (zip)</button></div><p>โมเดลคำนวณเป็นรอบ อาจมีช่องว่างในส่วนที่ภาพไม่เพียงพอหรือไม่มีลวดลาย ไม่เติมผิวส่วนที่ยังคำนวณไม่ได้</p><div class="buttons"><label class="button secondary">นำเข้าชุดภาพ <input id="files" type="file" accept="image/*" multiple hidden></label><button id="reset" class="secondary">เริ่มชิ้นใหม่</button></div></div></section>
-<details class="card"><summary>วิธีใช้งานและข้อมูลการทดสอบ</summary><p>เริ่มจากวัตถุขนาดเล็ก ผิวด้านที่มีลวดลาย เดินรอบทีละน้อยให้ภาพซ้อนกันมาก ถ่ายซ้ำจากระดับสูงและต่ำ วัตถุโปร่งใส มันวาว หรือสีเรียบอาจสร้างผิวไม่ได้ หน้านี้ใช้กล้องภาพสี ไม่ใช่ LiDAR และยังไม่ได้รับรองความแม่นยำสำหรับวัดงานวิศวกรรม</p><p>รุ่นทดลอง: ทุกครั้งที่เปิดหน้า หรือกด “สแกนชิ้นใหม่” ระบบเริ่มใหม่หมด ไม่เก็บภาพหรือโมเดลเก่าไว้ในเครื่อง ถ้าต้องการเก็บให้ดาวน์โหลดก่อน</p><p>ภาพอยู่ในหน้านี้ ไม่ส่งขึ้นเซิร์ฟเวอร์ ปิดหน้าแล้วภาพอาจหาย ควรดาวน์โหลดเก็บไว้ก่อน ระหว่างคำนวณควรเปิดหน้านี้ค้างไว้</p><button id="test" class="secondary">ทดสอบสร้างจากภาพจำลองหลายมุม</button><p>ปุ่มทดสอบสร้างภาพขึ้นมาใหม่ แล้วส่งผ่านการจับคู่ภาพและคำนวณโมเดลเดียวกับกล้อง ไม่ใช่โมเดลสำเร็จรูป</p><pre id="log"></pre><a href="./THIRD_PARTY_NOTICES.md" target="_blank">เครดิตและใบอนุญาตส่วนประกอบ</a></details></main><dialog id="confirm"><p id="confirmText"></p><div class="buttons"><button id="confirmNo" class="secondary">เก็บงานเดิม</button><button id="confirmYes">เริ่มชุดใหม่</button></div></dialog><script type="module" src="./app.mjs"></script></body></html>
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>Object Scan · สแกนเป็นโมเดล 3 มิติ</title><link rel="stylesheet" href="./style.css"><script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/controls/OrbitControls.js":"./vendor/three/OrbitControls.js"}}</script></head>
+<body>
+<div id="app" data-page="cam" data-busy="0">
+
+<!-- ================= หน้า 1: ถ่ายภาพ ================= -->
+<section id="pageCam" class="page">
+ <header class="top"><b class="brand">◈ OBJECT SCAN</b><span id="count" class="chip">0 / 32 ภาพ</span><button id="openSettings" class="icon" aria-label="ตั้งค่า">⚙</button></header>
+ <div class="camera">
+  <video id="video" autoplay playsinline muted></video>
+  <div id="frame" aria-hidden="true"></div>
+  <canvas id="liveOv" width="480" height="360" aria-hidden="true"></canvas>
+  <canvas id="liveRing" width="96" height="96" hidden title="มุมที่เก็บภาพแล้ว"></canvas>
+  <div id="flash" aria-hidden="true"></div>
+  <div id="cameraEmpty"><p>วางวัตถุชิ้นเล็กบนพื้นผิวที่มีลวดลาย<br>ให้แสงสม่ำเสมอ แล้วเปิดกล้อง</p><button id="open" class="primary big">เปิดกล้อง</button></div>
+  <p id="captureHint">ถ่ายรอบวัตถุจากหลายมุม อย่างน้อย 8 ภาพ ให้ภาพซ้อนกันราว 70%</p>
+ </div>
+ <footer class="dock">
+  <button id="galleryBtn" class="thumbBtn" aria-label="ดูภาพที่ถ่ายไว้" disabled><img id="lastThumb" alt="" hidden><span id="thumbCount">0</span></button>
+  <button id="shutter" class="shutter" aria-label="ถ่ายภาพ" disabled><span></span></button>
+  <button id="build" class="buildBtn" aria-label="สร้างโมเดล 3 มิติ">สร้าง<br>3 มิติ</button>
+ </footer>
+</section>
+
+<!-- ================= หน้า 2: โมเดล 3 มิติ ================= -->
+<section id="pageModel" class="page" hidden>
+ <header class="top"><button id="backCam" class="pill">◀ ถ่ายเพิ่ม</button><b id="revision" class="chip">รอภาพ</b><button id="openMore" class="icon" aria-label="เมนูเพิ่มเติม">⋯</button></header>
+ <div class="model">
+  <canvas id="view"></canvas>
+  <div id="empty"><div class="spin" aria-hidden="true"></div><h2 id="emptyTitle">กำลังสร้างโมเดล 3 มิติ</h2><p>ใช้เวลาประมาณ 1–5 นาที เปิดหน้านี้ค้างไว้ และอย่าสลับไปแอปอื่น</p><div class="row"><button id="cancel" class="secondary" disabled>หยุดคำนวณ</button><button id="retry" class="secondary" disabled>คำนวณอีกครั้ง</button></div></div>
+ </div>
+ <p id="stats">ยังไม่มีผลการสร้างโมเดล</p>
+ <footer class="dock2">
+  <div class="seg"><button id="surface" class="secondary">ผิว</button><button id="points" class="secondary">จุด 3 มิติ</button><button id="cover" class="secondary">ความครอบคลุม</button><button id="fit" class="secondary">จัดมุมมอง</button></div>
+  <button id="ply" class="primary wide" disabled>ดาวน์โหลดโมเดล PLY</button>
+ </footer>
+</section>
+
+<!-- สถานะที่แสดงชั่วคราวใต้แถบบน -->
+<div id="bar" hidden role="status" aria-live="polite"><span id="barText"></span><progress id="barProg" hidden></progress></div>
+<div id="sys" hidden><span id="status">กำลังตรวจความพร้อมของอุปกรณ์…</span><progress id="progress" hidden></progress><p id="error"></p></div>
+
+<!-- ================= แกลเลอรี ภาพที่ถ่ายไว้ ================= -->
+<div id="gallery" class="overlay" hidden>
+ <header class="top"><b>ภาพที่ถ่ายไว้</b><button id="galClose" class="icon" aria-label="ปิด">✕</button></header>
+ <div id="ovCard" class="ovcard">
+  <div class="ovwrap"><canvas id="ovCanvas"></canvas><button id="ovPrev" class="nav left" aria-label="ภาพก่อน">‹</button><button id="ovNext" class="nav right" aria-label="ภาพถัดไป">›</button></div>
+  <p id="ovInfo" class="ovinfo"></p><div id="thumbs"></div>
+  <div class="row"><button id="ovDel" class="secondary" disabled>ลบภาพนี้</button><button id="ovUnused" class="secondary" disabled>ลบภาพที่ไม่ถูกใช้</button><button id="ovModel" class="secondary">ซ่อนโมเดล</button><button id="ovBefore" class="secondary" hidden disabled>ลบภาพก่อนหน้า</button></div>
+  <p id="unusedInfo"></p>
+ </div>
+</div>
+
+<!-- ================= ตั้งค่า (หน้า 1) ================= -->
+<div id="sheetSettings" class="overlay sheet" hidden><div class="sheetBody">
+ <div class="sheetHead"><h2>ตั้งค่าการถ่าย</h2><button class="icon" data-close aria-label="ปิด">✕</button></div>
+ <label>จังหวะถ่ายภาพ <select id="rate"><option value="manual" selected>กดถ่ายเอง (ปุ่มกลม 1 ครั้ง = 1 ภาพ)</option><option value="normal">อัตโนมัติ ทุก 1.7 วินาที (ปุ่มกลม = เริ่ม/พัก)</option><option value="fast">อัตโนมัติถี่ ทุก 0.8 วินาที</option></select></label>
+ <label class="check"><input type="checkbox" id="liveOvOn" checked> ทับโมเดลที่สร้างแล้วบนภาพกล้อง (ใช้หลังสร้าง 3 มิติแล้วกลับมาถ่ายเพิ่ม) <select id="liveMode"><option value="points" selected>จุด 3 มิติ</option><option value="surface">ผิว (เขียว/ส้ม)</option><option value="both">จุด + ผิว</option></select></label>
+ <label class="check"><input type="checkbox" id="liveBuild"> สร้างจุด 3 มิติสดระหว่างถ่าย (กินแรงเครื่อง ปิดไว้จะลื่นกว่า)</label>
+ <label>กรอบวัตถุในภาพ <input id="roi" type="range" min="40" max="100" value="88"> <output id="roiValue">88%</output></label>
+ <label>คุณภาพการคำนวณ <select id="quality"><option value="fast">เร็ว (หยาบ)</option><option value="normal" selected>ปกติ</option><option value="detailed">ละเอียด (ช้ากว่า กินแบตมากกว่า)</option></select></label>
+ <label class="check"><input type="checkbox" id="deshade"> ลดผลของเงาและแสงที่เปลี่ยนระหว่างภาพ (ทดลอง)</label>
+ <div class="row"><label class="button secondary">นำเข้าชุดภาพ <input id="files" type="file" accept="image/*" multiple hidden></label><button id="reset" class="secondary">เริ่มชิ้นใหม่</button></div>
+ <div class="row"><button id="recBtn" class="secondary">บันทึกการทำงานไว้ให้ดู (zip)</button><button id="test" class="secondary">ทดสอบด้วยภาพจำลอง</button></div>
+ <p id="liveDiag"></p><p id="liveOvInfo"></p>
+ <details><summary>วิธีใช้และข้อควรรู้</summary><p>วัตถุขนาดเล็ก ผิวมีลวดลาย แสงสม่ำเสมอ วางบนพื้นที่มีลาย เดินรอบวัตถุทีละน้อยแล้วกดถ่ายให้ภาพซ้อนกันราว 70% ถ่ายซ้ำจากระดับสูงและต่ำ วัตถุโปร่งใส มันวาว หรือสีเรียบอาจสร้างผิวไม่ได้ ใช้กล้องภาพสี ไม่ใช่ LiDAR ไม่รับรองความแม่นยำสำหรับงานวิศวกรรม</p><p>ภาพอยู่ในหน้านี้ ไม่ส่งขึ้นเซิร์ฟเวอร์ ปิดหน้าแล้วภาพหาย ควรดาวน์โหลดเก็บไว้ก่อน</p><pre id="log"></pre><a href="./THIRD_PARTY_NOTICES.md" target="_blank">เครดิตและใบอนุญาตส่วนประกอบ</a></details>
+</div></div>
+
+<!-- ================= เมนูเพิ่มเติม (หน้า 2) ================= -->
+<div id="sheetMore" class="overlay sheet" hidden><div class="sheetBody">
+ <div class="sheetHead"><h2>เพิ่มเติม</h2><button class="icon" data-close aria-label="ปิด">✕</button></div>
+ <div class="row"><button id="photos" class="secondary" disabled>เก็บภาพไว้ใช้ WebODM</button><button id="report" class="secondary" disabled>บันทึกข้อมูลการสร้าง</button></div>
+ <div class="row"><button id="retry2" class="secondary" disabled>คำนวณชุดภาพนี้อีกครั้ง</button><button id="reset2" class="secondary">เริ่มชิ้นใหม่</button></div>
+ <h3>ตั้งขนาดจริง</h3>
+ <button id="measure" class="secondary" disabled>เลือก 2 จุดบนผิวเพื่อตั้งขนาดจริง</button>
+ <label>ระยะจริงระหว่างจุด (เมตร) <input id="length" type="number" min="0.001" step="0.01" value="0.10"></label>
+ <button id="scale" disabled>ใช้ขนาดนี้</button>
+ <p id="scaleInfo">ยังไม่มีสเกลอ้างอิง ระยะในโมเดลไม่ใช่เมตร</p>
+ <h3>ความครอบคลุมของภาพ</h3>
+ <p id="covInfo"></p>
+ <div class="ringrow"><canvas id="ring" width="180" height="180"></canvas><div><p id="ringHint"></p></div></div>
+</div></div>
+
+<dialog id="confirm"><p id="confirmText"></p><div class="row"><button id="confirmNo" class="secondary">เก็บงานเดิม</button><button id="confirmYes">เริ่มชุดใหม่</button></div></dialog>
+</div>
+<script type="module" src="./app.mjs"></script>
+</body></html>
