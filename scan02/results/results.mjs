@@ -15,6 +15,27 @@ const numberFormat = new Intl.NumberFormat('th-TH', {maximumFractionDigits: 1});
 const temporaryModels = new Map();
 let openingLink = false;
 
+const publishedButtons = document.querySelectorAll('[data-published-model]');
+for (const button of publishedButtons) {
+    button.onclick = async () => {
+        const progress = $('publishedStatus');
+        for (const option of publishedButtons) option.disabled = true;
+        progress.textContent = 'กำลังโหลดโมเดล…';
+        try {
+            const response = await fetch(button.dataset.publishedModel, {credentials:'omit'});
+            if (!response.ok) throw Error('โหลดโมเดลไม่ได้ กรุณาลองอีกครั้ง');
+            const fileName = button.dataset.publishedModel.split('/').at(-1);
+            const file = new File([await response.blob()], fileName, {type:'application/octet-stream'});
+            progress.textContent = '';
+            await openModel(file);
+        } catch (error) {
+            progress.textContent = error.message;
+        } finally {
+            for (const option of publishedButtons) option.disabled = false;
+        }
+    };
+}
+
 function formatSize(bytes) {
     if (bytes < 1024 ** 2) return `${numberFormat.format(bytes / 1024)} KB`;
     return `${numberFormat.format(bytes / 1024 ** 2)} MB`;

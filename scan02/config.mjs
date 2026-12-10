@@ -1,4 +1,4 @@
-export const RELEASE = '20261210-r6';
+export const RELEASE = '20261210-r7';
 export const CAPTURE_LIMIT = 200;
 export const BROWSER_LIMIT = 32;
 export const ZIP_LIMIT = 1024 ** 3;
