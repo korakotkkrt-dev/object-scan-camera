@@ -4,7 +4,7 @@
 
 <!-- ================= หน้า 1: ถ่ายภาพ ================= -->
 <section id="pageCam" class="page">
- <header class="top"><b class="brand">◈ SlopeScan 3D</b><span id="count" class="chip">0 / 100 ภาพ</span><button id="openSettings" class="icon" aria-label="ตั้งค่า">⚙</button></header>
+ <header class="top"><b class="brand">◈ SlopeScan 3D · R3</b><span id="count" class="chip">0 / 100 ภาพ</span><button id="openSettings" class="icon" aria-label="ตั้งค่า">⚙</button></header>
  <div class="camera">
   <video id="video" autoplay playsinline muted></video>
   <div id="frame" aria-hidden="true"></div>
@@ -26,7 +26,7 @@
  <header class="top"><button id="backCam" class="pill">◀ ถ่ายเพิ่ม</button><b id="revision" class="chip">รอภาพ</b><button id="openMore" class="icon" aria-label="เมนูเพิ่มเติม">⋯</button></header>
  <div class="model">
   <canvas id="view"></canvas>
-  <div id="empty"><div class="spin" aria-hidden="true"></div><h2 id="emptyTitle">กำลังสร้างโมเดล 3 มิติ</h2><p>ใช้เวลาประมาณ 1–5 นาที เปิดหน้านี้ค้างไว้ และอย่าสลับไปแอปอื่น</p><div class="row"><button id="cancel" class="secondary" disabled>หยุดคำนวณ</button><button id="retry" class="secondary" disabled>คำนวณอีกครั้ง</button></div></div>
+  <div id="empty"><div class="spin" aria-hidden="true"></div><h2 id="emptyTitle">กำลังสร้างโมเดล 3 มิติ</h2><p>เวลาแปรตามจำนวนภาพและอุปกรณ์ (จำกัด 30 นาที) เปิดหน้านี้ค้างไว้</p><div class="row"><button id="cancel" class="secondary" disabled>หยุดคำนวณ</button><button id="retry" class="secondary" disabled>คำนวณอีกครั้ง</button></div></div>
  </div>
  <p id="stats">ยังไม่มีผลการสร้างโมเดล</p>
  <footer class="dock2">
@@ -82,5 +82,5 @@
 
 <dialog id="confirm"><p id="confirmText"></p><div class="row"><button id="confirmNo" class="secondary">เก็บงานเดิม</button><button id="confirmYes">เริ่มชุดใหม่</button></div></dialog>
 </div>
-<script type="module" src="./app.mjs"></script>
+<script type="module" src="./app.mjs?v=20261210-1630"></script>
 </body></html>
