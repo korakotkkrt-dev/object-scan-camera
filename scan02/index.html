@@ -4,14 +4,14 @@
 
 <!-- ================= หน้า 1: ถ่ายภาพ ================= -->
 <section id="pageCam" class="page">
- <header class="top"><b class="brand">◈ OBJECT SCAN</b><span id="count" class="chip">0 / 32 ภาพ</span><button id="openSettings" class="icon" aria-label="ตั้งค่า">⚙</button></header>
+ <header class="top"><b class="brand">◈ SlopeScan 3D</b><span id="count" class="chip">0 / 32 ภาพ</span><button id="openSettings" class="icon" aria-label="ตั้งค่า">⚙</button></header>
  <div class="camera">
   <video id="video" autoplay playsinline muted></video>
   <div id="frame" aria-hidden="true"></div>
   <canvas id="liveOv" width="480" height="360" aria-hidden="true"></canvas>
   <canvas id="liveRing" width="96" height="96" hidden title="มุมที่เก็บภาพแล้ว"></canvas>
   <div id="flash" aria-hidden="true"></div>
-  <div id="cameraEmpty"><p>วางวัตถุชิ้นเล็กบนพื้นผิวที่มีลวดลาย<br>ให้แสงสม่ำเสมอ แล้วเปิดกล้อง</p><button id="open" class="primary big">เปิดกล้อง</button></div>
+  <div id="cameraEmpty"><p>วางวัตถุชิ้นเล็กบนพื้นผิวที่มีลวดลาย<br>ให้แสงสม่ำเสมอ แล้วเปิดกล้อง</p><button id="open" class="primary big">เปิดกล้อง</button><button type="button" class="secondary big" onclick="document.getElementById('files').click()" style="margin-top:12px">นำเข้ารูปภาพจากเครื่อง</button><p style="font-size:13px">เลือกภาพหลายภาพได้ (สูงสุด 32 ภาพต่อชุด)</p></div>
   <p id="captureHint">ถ่ายรอบวัตถุจากหลายมุม อย่างน้อย 8 ภาพ ให้ภาพซ้อนกันราว 70%</p>
  </div>
  <footer class="dock">
