@@ -7,6 +7,7 @@ import {zipSync,strToU8} from './vendor/fflate/browser.js';
 import {RELEASE,CAPTURE_LIMIT,BROWSER_LIMIT,browserPreviewAllowed} from './config.mjs';
 import {wireDesktop} from './desktop-viewer.mjs';
 import {captureZip} from './capture-zip.mjs';
+import {saveModel} from './model-library.mjs';
 const $=id=>document.getElementById(id),video=$('video');
 let viewer;
 try {
@@ -17,11 +18,22 @@ try {
 const log=t=>{$('log').textContent=($('log').textContent+'\n'+t).slice(-16000);};
 const status=t=>{$('status').textContent=t;};
 const REC={t0:performance.now(),events:[],snaps:[]};const rec=(type,data={})=>{REC.events.push({t:Math.round(performance.now()-REC.t0),type,...data});if(REC.events.length>1500)REC.events.splice(0,300);};let lastCap='',buildStartAt=0;
+let savingScan = false, savedScan = null;
+const libraryLinks = document.querySelectorAll('[data-library-link]');
+function refreshScanSave() {
+    const button = $('saveScan');
+    const available = result && result.source !== 'synthetic-known-depth' &&
+        (result.mesh.faces.length || result.reconstruction.points.length);
+    const saved = savedScan?.result === result && savedScan?.scale === metric;
+    button.disabled = !available || busy || savingScan || saved;
+    button.textContent = savingScan ? 'กำลังบันทึก…' : saved ? 'เก็บแล้ว' : 'เก็บในผลสแกน';
+    for (const link of libraryLinks) link.target = frames.length ? '_blank' : '_self';
+}
 function mixedAspect() {
     const first = frames[0]?.aspect;
     return frames.some(frame => Math.abs(frame.aspect - first) > .02);
 }
-function refresh(){const count=frames.length;$('count').textContent=`${count} / ${CAPTURE_LIMIT} ภาพ`;$('thumbCount').textContent=count;$('shutter').disabled=!stream||loading||opening;$('shutter').classList.toggle('rec',capturing&&rateMode()!=='manual');$('open').disabled=capturing||loading||opening||!!stream;$('build').classList.toggle('ready',count>=8&&!loading&&!opening);$('build').disabled=loading||opening;$('galleryBtn').disabled=!count;$('test').disabled=busy||loading||opening||!ready;$('files').disabled=busy||loading||opening;$('importPhotos').disabled=$('files').disabled;$('roi').disabled=busy||loading;$('quality').disabled=busy||loading;$('deshade').disabled=busy||loading;$('photos').disabled=!count||loading;$('ply').disabled=!result?.mesh.faces.length;$('report').disabled=!result;$('measure').disabled=!result?.mesh.faces.length||busy;$('progress').hidden=!busy;$('retry').disabled=count<8||busy||loading;$('retry2').disabled=$('retry').disabled;$('cancel').disabled=!busy;$('app').dataset.busy=busy?'1':'0';const free=!busy&&!capturing&&!loading&&count>0;$('ovDel').disabled=!free;$('ovBefore').disabled=!free||selFrame<1;$('ovUnused').disabled=!free||!unusedSet().size;}
+function refresh(){refreshScanSave();const count=frames.length;$('count').textContent=`${count} / ${CAPTURE_LIMIT} ภาพ`;$('thumbCount').textContent=count;$('shutter').disabled=!stream||loading||opening;$('shutter').classList.toggle('rec',capturing&&rateMode()!=='manual');$('open').disabled=capturing||loading||opening||!!stream;$('build').classList.toggle('ready',count>=8&&!loading&&!opening);$('build').disabled=loading||opening;$('galleryBtn').disabled=!count;$('test').disabled=busy||loading||opening||!ready;$('files').disabled=busy||loading||opening;$('importPhotos').disabled=$('files').disabled;$('roi').disabled=busy||loading;$('quality').disabled=busy||loading;$('deshade').disabled=busy||loading;$('photos').disabled=!count||loading;$('ply').disabled=!result?.mesh.faces.length;$('report').disabled=!result;$('measure').disabled=!result?.mesh.faces.length||busy;$('progress').hidden=!busy;$('retry').disabled=count<8||busy||loading;$('retry2').disabled=$('retry').disabled;$('cancel').disabled=!busy;$('app').dataset.busy=busy?'1':'0';const free=!busy&&!capturing&&!loading&&count>0;$('ovDel').disabled=!free;$('ovBefore').disabled=!free||selFrame<1;$('ovUnused').disabled=!free||!unusedSet().size;}
 async function confirmNew(message,yes='เริ่มชิ้นใหม่',no='เก็บงานเดิม'){if(!frames.length)return true;const dialog=$('confirm');$('confirmText').textContent=message;$('confirmYes').textContent=yes;$('confirmNo').textContent=no;return new Promise(resolve=>{const close=value=>{dialog.close();dialog.oncancel=null;resolve(value);};$('confirmYes').onclick=()=>close(true);$('confirmNo').onclick=()=>close(false);dialog.oncancel=e=>{e.preventDefault();close(false);};dialog.showModal();});}
 function save(name,data,type='application/octet-stream'){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 async function canvasBlob(c){return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('บันทึกภาพไม่ได้')),'image/jpeg',.92));}
@@ -30,7 +42,7 @@ function renderThumbs(){const box=$('thumbs');box.replaceChildren();const lt=$('
 function markThumbs(){const regs=result?.reconstruction.images;[...$('thumbs').children].forEach((t,k)=>{t.classList.toggle('sel',k===selFrame);t.classList.toggle('unused',!!regs&&k<regs.length&&!regs[k].registered);});}
 function pauseCapture(){capturing=false;clearTimeout(timer);timer=null;refresh();}
 function beginCapture(){if(!stream||capturing||loading||opening||frames.length>=CAPTURE_LIMIT)return false;capturing=true;allowCompute=true;userBuild=false;source='camera';refresh();return true;}
-function reset(){userBuild=false;closeGallery();showPage('cam');noFull=false;epoch++;abort?.abort();abort=null;clearTimeout(timer);capturing=false;busy=false;loading=false;lastAttempt=0;frames=[];nextId=0;result=null;previous=null;metric=1;calibrated=false;allowCompute=true;distance=null;frameSize=null;fullSize=null;source='camera';pipeline=new ReconstructionPipeline();$('thumbs').replaceChildren();ring=null;selFrame=0;clearOverlay();$('empty').style.display='grid';$('stats').textContent='ยังไม่มีผลการสร้างโมเดล';$('revision').textContent='รอภาพ';$('error').textContent='';$('scaleInfo').textContent='ยังไม่มีสเกลอ้างอิง ระยะในโมเดลไม่ใช่เมตร';$('scale').disabled=true;viewer?.set({mesh:{vertices:new Float32Array(),colors:new Uint8Array(),faces:new Uint32Array()},reconstruction:{points:[]}});status('พร้อมเก็บภาพชิ้นใหม่');refresh();}
+function reset(){userBuild=false;closeGallery();showPage('cam');noFull=false;epoch++;abort?.abort();abort=null;clearTimeout(timer);capturing=false;busy=false;loading=false;lastAttempt=0;frames=[];nextId=0;result=null;savedScan=null;previous=null;metric=1;calibrated=false;allowCompute=true;distance=null;frameSize=null;fullSize=null;source='camera';pipeline=new ReconstructionPipeline();$('thumbs').replaceChildren();ring=null;selFrame=0;clearOverlay();$('empty').style.display='grid';$('stats').textContent='ยังไม่มีผลการสร้างโมเดล';$('revision').textContent='รอภาพ';$('error').textContent='';$('scaleInfo').textContent='ยังไม่มีสเกลอ้างอิง ระยะในโมเดลไม่ใช่เมตร';$('scale').disabled=true;viewer?.set({mesh:{vertices:new Float32Array(),colors:new Uint8Array(),faces:new Uint32Array()},reconstruction:{points:[]}});status('พร้อมเก็บภาพชิ้นใหม่');refresh();}
 async function schedule(force=false){if(!ready||!viewer||frames.length>BROWSER_LIMIT||mixedAspect())return;const live=capturing&&liveOn&&!force,la=(result?.sparseOnly&&!capturing)?0:lastAttempt;if((!live&&!userBuild)||!allowCompute||!shouldRun({busy,loading,count:frames.length,lastAttempt:la,force,min:live?6:8,step:live?3:4}))return;
  const token=epoch,snapshot=frames.slice(),engine=pipeline;lastAttempt=snapshot.length;busy=true;busySparse=live;buildStartAt=performance.now();rec('build-start',{frames:snapshot.length,sparse:live,quality:$('quality').value});if(!live)loc?.sleep();abort=new AbortController();const controller=abort;let timedOut=false;const timeout=setTimeout(()=>{timedOut=true;controller.abort();},1800000);$('error').textContent='';refresh();
  try{const r=await engine.run(snapshot,{signal:controller.signal,sparseOnly:live,roi:Number($('roi').value)/100,quality:$('quality').value,deshade:$('deshade').checked,onProgress:t=>{if(token===epoch)status(t);},onLog:t=>{if(token===epoch)log(t);}});if(!currentResult(token,epoch))return;result={...r,source};rec('build-done',{sparse:!!r.sparseOnly,frames:r.frameCount,registered:r.registered,points:r.reconstruction.points.length,faces:r.mesh.stats.faces,sec:r.seconds});metric=1;calibrated=false;distance=null;$('scale').disabled=true;$('scaleInfo').textContent='โมเดลรอบใหม่ — ยังไม่มีสเกลอ้างอิง ระยะไม่ใช่เมตร';viewer.set(r);afterResult(r);$('empty').style.display='none';$('revision').textContent=`จาก ${r.frameCount} ภาพ`;$('stats').textContent=`จับคู่ ${r.registered}/${r.frameCount} มุม · ${r.reconstruction.points.length.toLocaleString()} จุด · ${r.mesh.stats.faces.toLocaleString()} สามเหลี่ยมผิว`;
@@ -48,8 +60,35 @@ $('retry').onclick=()=>{if(busy||capturing||loading||frames.length<8)return;noFu
 $('roi').oninput=()=>{const v=Number($('roi').value);$('roiValue').textContent=`${v}%`;$('frame').style.inset=`${(100-v)/2}%`;if(result)status('ขอบเขตเปลี่ยนแล้ว กดคำนวณชุดภาพนี้อีกครั้งเพื่ออัปเดตโมเดล');};
 $('surface').onclick=()=>viewer.setMode('surface');$('points').onclick=()=>viewer.setMode('points');$('fit').onclick=()=>viewer.fit();$('cover').onclick=()=>viewer.setMode('cover');$('ovDel').onclick=()=>dropFrames(new Set([selFrame]));$('ovBefore').onclick=()=>dropFrames(new Set(frames.map((f,k)=>k).filter(k=>k<selFrame)));$('ovUnused').onclick=()=>dropFrames(unusedSet());$('ovPrev').onclick=()=>showFrame(selFrame-1);$('ovNext').onclick=()=>showFrame(selFrame+1);$('ovModel').onclick=()=>{ovModel=!ovModel;$('ovModel').textContent=ovModel?'ซ่อนโมเดล':'ทับด้วยโมเดล';showFrame(selFrame);};
 $('measure').onclick=()=>{viewer.clearSelection();viewer.setMode('surface');viewer.measure=true;$('scaleInfo').textContent='แตะ 2 จุดบนผิวโมเดลที่ทราบระยะจริง';};viewer.onDistance=d=>{distance=d;$('scale').disabled=!(d>0);$('scaleInfo').textContent='เลือกครบแล้ว ใส่ระยะจริงระหว่าง 2 จุด แล้วกดใช้ขนาดนี้';};
-$('scale').onclick=()=>{const value=Number($('length').value);if(!(distance>0&&value>0&&Number.isFinite(value)))return;metric=value/distance;calibrated=true;$('scaleInfo').textContent=`ตั้งสเกลจากระยะ ${value} เมตรแล้ว ใช้กับโมเดลรอบนี้เท่านั้น`;};
+$('scale').onclick=()=>{const value=Number($('length').value);if(!(distance>0&&value>0&&Number.isFinite(value)))return;metric=value/distance;calibrated=true;$('scaleInfo').textContent=`ตั้งสเกลจากระยะ ${value} เมตรแล้ว ใช้กับโมเดลรอบนี้เท่านั้น`;refreshScanSave();};
 $('ply').onclick=()=>{if(result?.mesh.faces.length)save('object-surface.ply',toPLY(result.mesh,metric,calibrated),'text/plain');};
+$('saveScan').onclick = async () => {
+    if ($('saveScan').disabled) return;
+    const snapshot = result;
+    const scale = metric;
+    savingScan = true;
+    refreshScanSave();
+    try {
+        const hasSurface = snapshot.mesh.faces.length > 0;
+        const points = snapshot.reconstruction.points;
+        const geometry = hasSurface ? snapshot.mesh : {
+            vertices: Float32Array.from(points.flatMap(point => Array.from(point.xyz))),
+            colors: Uint8Array.from(points.flatMap(point => Array.from(point.color))),
+            faces: new Uint32Array()
+        };
+        const stamp = snapshot.generatedAt.replaceAll(':', '-').slice(0, 19);
+        const name = `slopescan-${hasSurface ? 'surface' : 'points'}-${stamp}.ply`;
+        const file = new File([toPLY(geometry, scale, calibrated)], name, {type: 'text/plain'});
+        await saveModel(file, 'ply');
+        savedScan = {result: snapshot, scale};
+        toast('บันทึกแล้ว เปิดดูได้จากหน้าผลสแกน');
+    } catch (error) {
+        toast(`บันทึกโมเดลไม่ได้ · ${error.message}`);
+    } finally {
+        savingScan = false;
+        refreshScanSave();
+    }
+};
 $('report').onclick=()=>{if(result)save('reconstruction-info.json',JSON.stringify({version:'0.2',source:result.source,generatedAt:result.generatedAt,frames:result.frameCount,registered:result.registered,sparsePoints:result.reconstruction.points.length,surface:result.mesh.stats,scale:metric,scaleVerified:false,units:calibrated?'user-calibrated meters':'relative',notes:'Multi-view image matching. Holes are unobserved or rejected. Not an engineering measurement.'},null,2),'application/json');};
 async function exportPhotos(onProgress) {
     if (source === 'synthetic-known-depth') throw Error('ชุดทดสอบจำลองไม่สามารถใช้เป็นข้อมูลสำรวจได้');
@@ -279,4 +318,4 @@ $('retry2').onclick=()=>{closeSheets();$('retry').click();};$('reset2').onclick=
 $('retry').addEventListener('click',()=>{userBuild=true;});
 showPage('cam');
 
-const openDesktop = wireDesktop({exportPhotos, frameCount:()=>frames.length, pause:()=>{pauseCapture();closeSheets();closeGallery();}});
+const openDesktop = wireDesktop({exportPhotos, saveModel, frameCount:()=>frames.length, pause:()=>{pauseCapture();closeSheets();closeGallery();}});

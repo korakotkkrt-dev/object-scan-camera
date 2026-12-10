@@ -6,10 +6,13 @@ import {RELEASE} from './config.mjs';
 const headers = new TextDecoder();
 const $ = id => document.getElementById(id);
 
-async function fileFormat(file) {
+export async function fileFormat(file) {
+    if (!file.size) throw Error('ไฟล์โมเดลว่างเปล่า');
     if (/\.(splat|ksplat|spz)$/i.test(file.name)) return file.name.split('.').pop().toLowerCase();
-    const header = headers.decode(await file.slice(0, 65536).arrayBuffer()).split('end_header')[0];
-    if (!/^ply\r?\n/.test(header)) throw Error('กรุณาเลือกไฟล์ PLY, SPLAT, KSPLAT หรือ SPZ');
+    const prefix = headers.decode(await file.slice(0, 65536).arrayBuffer());
+    const end = prefix.indexOf('end_header');
+    if (!/^ply\r?\n/.test(prefix) || end < 0) throw Error('กรุณาเลือกไฟล์ PLY, SPLAT, KSPLAT หรือ SPZ ที่เปิดได้');
+    const header = prefix.slice(0, end);
     return /property \S+ (scale_0|f_dc_0|packed_position)\r?\n/.test(header) ? 'gaussian' : 'ply';
 }
 
@@ -119,26 +122,85 @@ async function gaussianViewer(root, url, format, view) {
     }
 }
 
-export function wireDesktop({exportPhotos, frameCount, pause}) {
-    const panel = $('desktopPanel');
+export function wireModelDialog(onSave) {
     const view = $('localModel');
     const stage = $('localCanvas');
     const label = $('localStatus');
-    const fileInput = $('modelFile');
+    const download = $('localDownload');
+    const saveButton = $('localSave');
     let active = null;
     let url = null;
     let loading = false;
+    let cleanup = Promise.resolve();
 
     const dispose = async () => {
-        await active?.dispose();
+        const oldViewer = active;
+        const oldUrl = url;
         active = null;
-        if (url) URL.revokeObjectURL(url);
         url = null;
-        stage.replaceChildren();
         delete stage.dataset.format;
-        $('localDownload').hidden = true;
-        $('localDownload').removeAttribute('href');
+        download.hidden = true;
+        download.removeAttribute('href');
+        if (saveButton) saveButton.hidden = true;
+        try {
+            await oldViewer?.dispose();
+        } finally {
+            if (oldUrl) URL.revokeObjectURL(oldUrl);
+            stage.replaceChildren();
+        }
     };
+
+    view.addEventListener('close', () => {
+        if (!loading && !view.open) cleanup = dispose().catch(console.error);
+    });
+
+    return async function openModel(file) {
+        if (loading || view.open) return;
+        loading = true;
+        await cleanup;
+        try {
+            if (active || url) await dispose();
+            view.showModal();
+            label.textContent = 'กำลังเปิดโมเดลจากเครื่อง…';
+            const format = await fileFormat(file);
+            if (!view.open) return;
+            url = URL.createObjectURL(file);
+            if (format === 'ply') active = geometryViewer(stage, new PLYLoader().parse(await file.arrayBuffer()));
+            else active = await gaussianViewer(stage, url, format, format === 'gaussian' ? await trainingView(file) : null);
+            if (!view.open) return;
+            stage.dataset.format = format;
+            label.textContent = `${active.label} · ${file.name}`;
+            download.href = url;
+            download.download = file.name;
+            download.hidden = false;
+            if (saveButton && onSave) {
+                saveButton.hidden = false;
+                saveButton.disabled = false;
+                saveButton.textContent = 'เก็บในผลสแกน';
+                saveButton.onclick = async () => {
+                    saveButton.disabled = true;
+                    try {
+                        await onSave(file, format);
+                        saveButton.textContent = 'เก็บแล้ว';
+                    } catch (error) {
+                        label.textContent = `บันทึกไม่ได้ · ${error.message}`;
+                        saveButton.disabled = false;
+                    }
+                };
+            }
+        } catch (error) {
+            if (view.open) label.textContent = `เปิดโมเดลไม่ได้ · ${error.message || 'เบราว์เซอร์ไม่รองรับไฟล์นี้'}`;
+        } finally {
+            if (!view.open || !active) await dispose().catch(console.error);
+            loading = false;
+        }
+    };
+}
+
+export function wireDesktop({exportPhotos, frameCount, pause, saveModel}) {
+    const panel = $('desktopPanel');
+    const fileInput = $('modelFile');
+    const openModel = wireModelDialog(saveModel);
 
     function openPanel() {
         if (panel.open) return;
@@ -162,35 +224,13 @@ export function wireDesktop({exportPhotos, frameCount, pause}) {
             button.disabled = !frameCount();
         }
     };
-    fileInput.onchange = async () => {
+    fileInput.onchange = () => {
         const file = fileInput.files[0];
         fileInput.value = '';
-        if (!file || loading) return;
-        loading = true;
+        if (!file) return;
         panel.close();
-        view.showModal();
-        label.textContent = 'กำลังเปิดโมเดลจากเครื่อง…';
-        try {
-            const format = await fileFormat(file);
-            if (!view.open) return;
-            url = URL.createObjectURL(file);
-            if (format === 'ply') active = geometryViewer(stage, new PLYLoader().parse(await file.arrayBuffer()));
-            else active = await gaussianViewer(stage, url, format, format === 'gaussian' ? await trainingView(file) : null);
-            if (!view.open) return;
-            stage.dataset.format = format;
-            label.textContent = `${active.label} · ${file.name}`;
-            const download = $('localDownload');
-            download.href = url;
-            download.download = file.name;
-            download.hidden = false;
-        } catch (error) {
-            if (view.open) label.textContent = `เปิดโมเดลไม่ได้ · ${error.message || 'เบราว์เซอร์ไม่รองรับไฟล์นี้'}`;
-        } finally {
-            loading = false;
-            if (!view.open || !active) await dispose();
-        }
+        void openModel(file);
     };
-    view.addEventListener('close', () => { if (!loading) void dispose(); });
     $('buildVersion').textContent = RELEASE;
     return openPanel;
 }

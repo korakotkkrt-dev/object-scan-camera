@@ -1,4 +1,4 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>SlopeScan 3D · สแกนจากภาพถ่ายจริง</title><link rel="stylesheet" href="./style.css?v=20261210-r4"><script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/controls/OrbitControls.js":"./vendor/three/OrbitControls.js","./config.mjs":"./config.mjs?v=20261210-r4","./desktop-viewer.mjs":"./desktop-viewer.mjs?v=20261210-r4","./capture-zip.mjs":"./capture-zip.mjs?v=20261210-r4","./pipeline.mjs":"./pipeline.mjs?v=20261210-r4","./viewer.mjs":"./viewer.mjs?v=20261210-r4"}}</script></head>
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>SlopeScan 3D · สแกนจากภาพถ่ายจริง</title><link rel="stylesheet" href="./style.css?v=20261210-r5"><script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/controls/OrbitControls.js":"./vendor/three/OrbitControls.js","./config.mjs":"./config.mjs?v=20261210-r5","./desktop-viewer.mjs":"./desktop-viewer.mjs?v=20261210-r5","./capture-zip.mjs":"./capture-zip.mjs?v=20261210-r5","./pipeline.mjs":"./pipeline.mjs?v=20261210-r5","./viewer.mjs":"./viewer.mjs?v=20261210-r5","./model-library.mjs":"./model-library.mjs?v=20261210-r5","./stereo.mjs":"./stereo.mjs?v=20261210-r5"}}</script></head>
 <body>
 <div id="app" data-page="cam" data-busy="0">
 
@@ -14,7 +14,7 @@
   <div id="cameraEmpty"><p>ถ่ายวัตถุ ต้นไม้ หรือพื้นที่จากหลายมุม<br>หรือเลือกภาพที่ถ่ายไว้แล้ว</p><button id="open" class="primary big">เปิดกล้อง</button><button id="importPhotos" type="button" class="secondary big">เลือกภาพจากเครื่อง</button><p>สูงสุด 200 ภาพต่อชุด · เก็บไฟล์ไว้ในเครื่อง</p></div>
   <p id="captureHint">ถ่ายรอบวัตถุจากหลายมุม อย่างน้อย 8 ภาพ ให้ภาพซ้อนกันราว 70%</p>
  </div>
- <div class="workbar"><button id="desktopOpen" class="secondary">ประมวลผลบนคอม / เปิดโมเดล</button><small id="buildVersion">20261210-r4</small></div>
+ <div class="workbar"><button id="desktopOpen" class="secondary">ประมวลผลบนคอม / เปิดโมเดล</button><a class="button secondary" data-library-link href="./results/" rel="noopener">ผลสแกน</a><small id="buildVersion">20261210-r5</small></div>
  <footer class="dock">
   <button id="galleryBtn" class="thumbBtn" aria-label="ดูภาพที่ถ่ายไว้" disabled><img id="lastThumb" alt="" hidden><span id="thumbCount">0</span></button>
   <button id="shutter" class="shutter" aria-label="ถ่ายภาพ" disabled><span></span></button>
@@ -33,6 +33,7 @@
  <footer class="dock2">
   <div class="seg"><button id="surface" class="secondary">ผิว</button><button id="points" class="secondary">จุด 3 มิติ</button><button id="cover" class="secondary">ความครอบคลุม</button><button id="fit" class="secondary">จัดมุมมอง</button></div>
   <button id="ply" class="primary wide" disabled>ดาวน์โหลดโมเดล PLY</button>
+  <div class="model-actions"><button id="saveScan" class="secondary" disabled>เก็บในผลสแกน</button><a class="button secondary" data-library-link href="./results/" rel="noopener">ดูผลสแกน</a></div>
  </footer>
 </section>
 
@@ -93,7 +94,7 @@
 <dialog id="localModel" aria-labelledby="localStatus">
  <div class="sheetHead"><b id="localStatus" role="status"></b><form method="dialog"><button class="icon" aria-label="ปิดโมเดล">✕</button></form></div>
  <div id="localCanvas"></div>
- <div class="localFooter"><span>ลากเพื่อหมุน · เลื่อนหรือบีบนิ้วเพื่อซูม</span><a class="button secondary" id="localDownload" hidden>ดาวน์โหลดไฟล์</a></div>
+ <div class="localFooter"><span>ลากเพื่อหมุน · เลื่อนหรือบีบนิ้วเพื่อซูม</span><button class="secondary" id="localSave" hidden>เก็บในผลสแกน</button><a class="button secondary" id="localDownload" hidden>ดาวน์โหลดไฟล์</a></div>
 </dialog>
-<script type="module" src="./app.mjs?v=20261210-r4"></script>
+<script type="module" src="./app.mjs?v=20261210-r5"></script>
 </body></html>

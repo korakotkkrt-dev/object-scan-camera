@@ -16,10 +16,15 @@ test('desktop capture and browser preview have distinct limits', () => {
 
 test('HTML launch assets use the current release', async () => {
     const html = await readFile(new URL('../index.html',import.meta.url),'utf8');
-    for (const asset of ['app.mjs','config.mjs','style.css','pipeline.mjs','viewer.mjs','desktop-viewer.mjs','capture-zip.mjs']) {
+    for (const asset of ['app.mjs','config.mjs','style.css','pipeline.mjs','viewer.mjs','desktop-viewer.mjs','capture-zip.mjs','model-library.mjs','stereo.mjs']) {
         assert.ok(html.includes(`${asset}?v=${RELEASE}`),asset);
     }
     assert.ok(html.includes(`0 / ${CAPTURE_LIMIT} ภาพ`));
+    assert.ok(html.includes('href="./results/"'));
+    const results = await readFile(new URL('../results/index.html',import.meta.url),'utf8');
+    for (const asset of ['results.mjs','style.css','desktop-viewer.mjs','model-library.mjs']) {
+        assert.ok(results.includes(`${asset}?v=${RELEASE}`),asset);
+    }
 });
 
 test('capture ZIP preserves original file bytes and detected extension', async () => {
