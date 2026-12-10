@@ -6,6 +6,7 @@ Goal: build an actual Gaussian Splatting model from overlapping real photographs
 
 - Baseline main: 7a6f4b7a3d16ba47e3f919bf6b93b88bfb7832ea (v1.0 Preview). No root or scan02 roadmap was found and no open PR appeared at intake.
 - Phase 1–2 code exists in the preview. This checkpoint does not certify camera, persistence, ZIP, iPhone Safari, or any real reconstruction. No push workflow run was returned for that SHA.
+- Initial source smoke check: inline JavaScript parses; all 14 directly referenced DOM IDs exist and no duplicate IDs were found. This does not run browser flows. Import currently stores selected files as-is without an explicit decode/validation step; include a mislabeled non-image in the runtime baseline and confirm actual behavior before fixing.
 - Next: test desktop and phone-width project creation, original-image import, persistence/reload, remove and ZIP checks. Test actual iPhone/Safari and camera hardware separately if available; emulation is not a device pass. Fix in a work branch before expanding scope.
 
 ## Stages and gates
