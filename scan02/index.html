@@ -1,23 +1,24 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>Object Scan · สแกนเป็นโมเดล 3 มิติ</title><link rel="stylesheet" href="./style.css"><script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/controls/OrbitControls.js":"./vendor/three/OrbitControls.js"}}</script></head>
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>SlopeScan 3D · สแกนจากภาพถ่ายจริง</title><link rel="stylesheet" href="./style.css?v=20261210-r4"><script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/controls/OrbitControls.js":"./vendor/three/OrbitControls.js","./config.mjs":"./config.mjs?v=20261210-r4","./desktop-viewer.mjs":"./desktop-viewer.mjs?v=20261210-r4","./capture-zip.mjs":"./capture-zip.mjs?v=20261210-r4","./pipeline.mjs":"./pipeline.mjs?v=20261210-r4","./viewer.mjs":"./viewer.mjs?v=20261210-r4"}}</script></head>
 <body>
 <div id="app" data-page="cam" data-busy="0">
 
 <!-- ================= หน้า 1: ถ่ายภาพ ================= -->
 <section id="pageCam" class="page">
- <header class="top"><b class="brand">◈ SlopeScan 3D · R3</b><span id="count" class="chip">0 / 100 ภาพ</span><button id="openSettings" class="icon" aria-label="ตั้งค่า">⚙</button></header>
+ <header class="top"><b class="brand">SlopeScan 3D</b><span id="count" class="chip">0 / 200 ภาพ</span><button id="openSettings" class="icon" aria-label="ตั้งค่า">⚙</button></header>
  <div class="camera">
   <video id="video" autoplay playsinline muted></video>
   <div id="frame" aria-hidden="true"></div>
   <canvas id="liveOv" width="480" height="360" aria-hidden="true"></canvas>
   <canvas id="liveRing" width="96" height="96" hidden title="มุมที่เก็บภาพแล้ว"></canvas>
   <div id="flash" aria-hidden="true"></div>
-  <div id="cameraEmpty"><p>วางวัตถุชิ้นเล็กบนพื้นผิวที่มีลวดลาย<br>ให้แสงสม่ำเสมอ แล้วเปิดกล้อง</p><button id="open" class="primary big">เปิดกล้อง</button><button type="button" class="secondary big" onclick="document.getElementById('files').click()" style="margin-top:12px">นำเข้ารูปภาพจากเครื่อง</button><p style="font-size:13px">เลือกภาพหลายภาพได้ (สูงสุด 100 ภาพต่อชุด)</p></div>
+  <div id="cameraEmpty"><p>ถ่ายวัตถุ ต้นไม้ หรือพื้นที่จากหลายมุม<br>หรือเลือกภาพที่ถ่ายไว้แล้ว</p><button id="open" class="primary big">เปิดกล้อง</button><button id="importPhotos" type="button" class="secondary big">เลือกภาพจากเครื่อง</button><p>สูงสุด 200 ภาพต่อชุด · เก็บไฟล์ไว้ในเครื่อง</p></div>
   <p id="captureHint">ถ่ายรอบวัตถุจากหลายมุม อย่างน้อย 8 ภาพ ให้ภาพซ้อนกันราว 70%</p>
  </div>
+ <div class="workbar"><button id="desktopOpen" class="secondary">ประมวลผลบนคอม / เปิดโมเดล</button><small id="buildVersion">20261210-r4</small></div>
  <footer class="dock">
   <button id="galleryBtn" class="thumbBtn" aria-label="ดูภาพที่ถ่ายไว้" disabled><img id="lastThumb" alt="" hidden><span id="thumbCount">0</span></button>
   <button id="shutter" class="shutter" aria-label="ถ่ายภาพ" disabled><span></span></button>
-  <button id="build" class="buildBtn" aria-label="สร้างโมเดล 3 มิติ">สร้าง<br>3 มิติ</button>
+  <button id="build" class="buildBtn" aria-label="ทดลองสร้างโมเดลบนเบราว์เซอร์">ทดลอง<br>3 มิติ</button>
  </footer>
 </section>
 
@@ -59,7 +60,7 @@
  <label>กรอบวัตถุในภาพ <input id="roi" type="range" min="40" max="100" value="88"> <output id="roiValue">88%</output></label>
  <label>คุณภาพการคำนวณ <select id="quality"><option value="fast">เร็ว (หยาบ)</option><option value="normal" selected>ปกติ</option><option value="detailed">ละเอียด (ช้ากว่า กินแบตมากกว่า)</option></select></label>
  <label class="check"><input type="checkbox" id="deshade"> ลดผลของเงาและแสงที่เปลี่ยนระหว่างภาพ (ทดลอง)</label>
- <div class="row"><label class="button secondary">นำเข้าชุดภาพ <input id="files" type="file" accept="image/*" multiple hidden></label><button id="reset" class="secondary">เริ่มชิ้นใหม่</button></div>
+ <div class="row"><label class="button secondary">นำเข้าชุดภาพ <input id="files" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple hidden></label><button id="reset" class="secondary">เริ่มชิ้นใหม่</button></div>
  <div class="row"><button id="recBtn" class="secondary">บันทึกการทำงานไว้ให้ดู (zip)</button><button id="test" class="secondary">ทดสอบด้วยภาพจำลอง</button></div>
  <p id="liveDiag"></p><p id="liveOvInfo"></p>
  <details><summary>วิธีใช้และข้อควรรู้</summary><p>วัตถุขนาดเล็ก ผิวมีลวดลาย แสงสม่ำเสมอ วางบนพื้นที่มีลาย เดินรอบวัตถุทีละน้อยแล้วกดถ่ายให้ภาพซ้อนกันราว 70% ถ่ายซ้ำจากระดับสูงและต่ำ วัตถุโปร่งใส มันวาว หรือสีเรียบอาจสร้างผิวไม่ได้ ใช้กล้องภาพสี ไม่ใช่ LiDAR ไม่รับรองความแม่นยำสำหรับงานวิศวกรรม</p><p>ภาพอยู่ในหน้านี้ ไม่ส่งขึ้นเซิร์ฟเวอร์ ปิดหน้าแล้วภาพหาย ควรดาวน์โหลดเก็บไว้ก่อน</p><pre id="log"></pre><a href="./THIRD_PARTY_NOTICES.md" target="_blank">เครดิตและใบอนุญาตส่วนประกอบ</a></details>
@@ -68,7 +69,7 @@
 <!-- ================= เมนูเพิ่มเติม (หน้า 2) ================= -->
 <div id="sheetMore" class="overlay sheet" hidden><div class="sheetBody">
  <div class="sheetHead"><h2>เพิ่มเติม</h2><button class="icon" data-close aria-label="ปิด">✕</button></div>
- <div class="row"><button id="photos" class="secondary" disabled>เก็บภาพไว้ใช้ WebODM</button><button id="report" class="secondary" disabled>บันทึกข้อมูลการสร้าง</button></div>
+ <div class="row"><button id="photos" class="secondary" disabled>ดาวน์โหลดชุดภาพ ZIP</button><button id="report" class="secondary" disabled>บันทึกข้อมูลการสร้าง</button></div>
  <div class="row"><button id="retry2" class="secondary" disabled>คำนวณชุดภาพนี้อีกครั้ง</button><button id="reset2" class="secondary">เริ่มชิ้นใหม่</button></div>
  <h3>ตั้งขนาดจริง</h3>
  <button id="measure" class="secondary" disabled>เลือก 2 จุดบนผิวเพื่อตั้งขนาดจริง</button>
@@ -82,5 +83,17 @@
 
 <dialog id="confirm"><p id="confirmText"></p><div class="row"><button id="confirmNo" class="secondary">เก็บงานเดิม</button><button id="confirmYes">เริ่มชุดใหม่</button></div></dialog>
 </div>
-<script type="module" src="./app.mjs?v=20261210-1630"></script>
+<dialog id="desktopPanel" aria-labelledby="desktopTitle">
+ <div class="sheetHead"><h2 id="desktopTitle">ประมวลผลบนคอมพิวเตอร์</h2><form method="dialog"><button class="icon" aria-label="ปิด">✕</button></form></div>
+ <p>นำภาพหรือไฟล์ ZIP ไปใช้กับ COLMAP และ Brush บนคอมพิวเตอร์ แล้วเปิดไฟล์ผลลัพธ์ที่นี่</p>
+ <div class="row desktopActions"><button id="desktopZip" class="primary">ดาวน์โหลดชุดภาพ ZIP</button><label class="button secondary">เปิดไฟล์โมเดล <input id="modelFile" type="file" accept=".ply,.splat,.ksplat,.spz" hidden></label></div>
+ <p id="desktopStatus" role="status"></p>
+ <a href="https://github.com/korakotkkrt-dev/object-scan-camera#การประมวลผลบนคอมพิวเตอร์" target="_blank" rel="noopener">วิธีติดตั้งและประมวลผลบนคอมพิวเตอร์</a>
+</dialog>
+<dialog id="localModel" aria-labelledby="localStatus">
+ <div class="sheetHead"><b id="localStatus" role="status"></b><form method="dialog"><button class="icon" aria-label="ปิดโมเดล">✕</button></form></div>
+ <div id="localCanvas"></div>
+ <div class="localFooter"><span>ลากเพื่อหมุน · เลื่อนหรือบีบนิ้วเพื่อซูม</span><a class="button secondary" id="localDownload" hidden>ดาวน์โหลดไฟล์</a></div>
+</dialog>
+<script type="module" src="./app.mjs?v=20261210-r4"></script>
 </body></html>
