@@ -127,3 +127,9 @@ html:has(body.library-page){height:auto;min-height:100%;overflow:auto}
 .library-list h2{overflow-wrap:anywhere}
 .library-list p{margin-bottom:0}
 .library-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.published-scan{margin-top:24px;padding:clamp(16px,4vw,26px);border:1px solid #355967;border-radius:14px;background:var(--panel)}
+.published-scan h2{font-size:23px}
+.published-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:16px}
+.published-options>div{padding:12px;border-radius:10px;background:#0b1b23}
+.published-options p{margin:0 0 8px}
+#publishedStatus:empty{display:none}

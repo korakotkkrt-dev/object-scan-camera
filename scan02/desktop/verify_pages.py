@@ -12,6 +12,8 @@ FILES = ("index.html", "scan02/index.html", "scan02/config.mjs", "scan02/app.mjs
          "scan02/style.css", "scan02/pipeline.mjs", "scan02/desktop-viewer.mjs",
          "scan02/capture-zip.mjs", "scan02/matching-worker.mjs", "scan02/dense-worker.mjs",
          "scan02/model-library.mjs", "scan02/stereo.mjs", "scan02/results/index.html", "scan02/results/results.mjs",
+         "scan02/results/published/phuket-techno-r6/gaussian-splats.ply",
+         "scan02/results/published/phuket-techno-r6/point-cloud.ply",
          "scan02/shared-result.mjs",
          "scan02/vendor/three/PLYLoader.js", "scan02/vendor/gaussian/gaussian-splats-3d.module.js")
 
@@ -27,8 +29,11 @@ def verify(base):
                           headers={"Cache-Control": "no-cache", "User-Agent": "SlopeScan-release-check"})
         with urlopen(request, timeout=15) as response:
             served = response.read()
-        expected = (ROOT/name).read_bytes().replace(b"\r\n", b"\n")
-        digest = sha256(served.replace(b"\r\n", b"\n")).hexdigest()
+        expected = (ROOT/name).read_bytes()
+        if not name.endswith(".ply"):
+            expected = expected.replace(b"\r\n", b"\n")
+            served = served.replace(b"\r\n", b"\n")
+        digest = sha256(served).hexdigest()
         same = digest == sha256(expected).hexdigest()
         print(f"{'OK' if same else 'MISMATCH'} {name} {digest[:16]}")
         if not same:

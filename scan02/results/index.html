@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <meta name="theme-color" content="#07161d">
     <title>ผลสแกน · SlopeScan 3D</title>
-    <link rel="stylesheet" href="../style.css?v=20261210-r6">
+    <link rel="stylesheet" href="../style.css?v=20261210-r7">
     <script type="importmap">
-        {"imports":{"three":"../vendor/three/three.module.js","three/addons/controls/OrbitControls.js":"../vendor/three/OrbitControls.js","../desktop-viewer.mjs":"../desktop-viewer.mjs?v=20261210-r6","../config.mjs":"../config.mjs?v=20261210-r6","../model-library.mjs":"../model-library.mjs?v=20261210-r6","../shared-result.mjs":"../shared-result.mjs?v=20261210-r6"}}
+        {"imports":{"three":"../vendor/three/three.module.js","three/addons/controls/OrbitControls.js":"../vendor/three/OrbitControls.js","../desktop-viewer.mjs":"../desktop-viewer.mjs?v=20261210-r7","../config.mjs":"../config.mjs?v=20261210-r7","../model-library.mjs":"../model-library.mjs?v=20261210-r7","../shared-result.mjs":"../shared-result.mjs?v=20261210-r7"}}
     </script>
 </head>
 <body class="library-page">
@@ -19,12 +19,27 @@
         <div class="library-heading">
             <div>
                 <h1>ผลสแกน</h1>
-                <p>เปิดโมเดลที่บันทึกไว้ได้โดยไม่ต้องประมวลผลใหม่</p>
+                <p>เปิดผลที่เผยแพร่แล้วและโมเดลที่บันทึกไว้โดยไม่ต้องประมวลผลใหม่</p>
             </div>
             <button id="importModels" class="primary">เพิ่มไฟล์โมเดล</button>
             <input type="file" id="modelFiles" accept=".ply,.splat,.ksplat,.spz" multiple hidden>
         </div>
-        <p class="library-note">ไฟล์อยู่ในเบราว์เซอร์นี้ หากเปลี่ยนเครื่อง ให้คัดลอกไฟล์โมเดลไปเปิดบนเครื่องนั้นครั้งแรก</p>
+        <section class="published-scan" aria-labelledby="phuketTitle">
+            <h2 id="phuketTitle">เทคโนภูเก็ต</h2>
+            <p>ผลรันจากภาพถ่ายจริง 114 ภาพ ลงทะเบียนกล้องได้ 41 ภาพ</p>
+            <div class="published-options">
+                <div>
+                    <p>Gaussian Splatting · 12,210 splats</p>
+                    <button class="primary" data-published-model="./published/phuket-techno-r6/gaussian-splats.ply">เปิด Gaussian Splatting</button>
+                </div>
+                <div>
+                    <p>กลุ่มจุด 3 มิติ · 4,332 จุด</p>
+                    <button class="secondary" data-published-model="./published/phuket-techno-r6/point-cloud.ply">เปิดกลุ่มจุด 3 มิติ</button>
+                </div>
+            </div>
+            <p id="publishedStatus" role="status" aria-live="polite"></p>
+        </section>
+        <p class="library-note">โมเดลที่เพิ่มเองจะเก็บในเบราว์เซอร์ของเครื่องนี้</p>
         <section class="library-empty" id="sharedImport" hidden aria-labelledby="sharedHeading">
             <h2 id="sharedHeading">เปิดชุดผลที่เข้ารหัส</h2>
             <p>เลือกไฟล์ชุดผลที่ดาวน์โหลดไว้เพื่อเพิ่มโมเดลทั้งหมดในครั้งเดียว</p>
@@ -43,6 +58,6 @@
         <div id="localCanvas"></div>
         <div class="localFooter"><span>ลากเพื่อหมุน · เลื่อนหรือบีบนิ้วเพื่อซูม</span><a class="button secondary" id="localDownload" hidden>ดาวน์โหลดไฟล์</a></div>
     </dialog>
-    <script type="module" src="./results.mjs?v=20261210-r6"></script>
+    <script type="module" src="./results.mjs?v=20261210-r7"></script>
 </body>
 </html>
