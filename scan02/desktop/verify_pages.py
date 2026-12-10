@@ -12,6 +12,7 @@ FILES = ("index.html", "scan02/index.html", "scan02/config.mjs", "scan02/app.mjs
          "scan02/style.css", "scan02/pipeline.mjs", "scan02/desktop-viewer.mjs",
          "scan02/capture-zip.mjs", "scan02/matching-worker.mjs", "scan02/dense-worker.mjs",
          "scan02/model-library.mjs", "scan02/stereo.mjs", "scan02/results/index.html", "scan02/results/results.mjs",
+         "scan02/shared-result.mjs",
          "scan02/vendor/three/PLYLoader.js", "scan02/vendor/gaussian/gaussian-splats-3d.module.js")
 
 

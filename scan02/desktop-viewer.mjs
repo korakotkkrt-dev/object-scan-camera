@@ -79,7 +79,8 @@ function geometryViewer(root, geometry) {
 }
 
 async function gaussianViewer(root, url, format, view) {
-    const {Viewer, SceneFormat, SceneRevealMode} = await import('./vendor/gaussian/gaussian-splats-3d.module.js');
+    const {Viewer, SceneFormat, SceneRevealMode} =
+        await import(`./vendor/gaussian/gaussian-splats-3d.module.js?v=${RELEASE}`);
     const formats = {gaussian: SceneFormat.Ply, splat: SceneFormat.Splat, ksplat: SceneFormat.KSplat, spz: SceneFormat.Spz};
     const viewer = new Viewer({
         rootElement: root, cameraUp: view?.up ?? [0, -1, 0],
