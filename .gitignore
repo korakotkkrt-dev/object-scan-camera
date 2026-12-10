@@ -1,0 +1,15 @@
+__pycache__/
+.venv/
+test_data/*
+!test_data/README.md
+private_qa/
+jobs/
+*.ply
+*.splat
+*.ksplat
+*.spz
+*.db
+*.zip
+*.jpg
+*.jpeg
+photo-audit.json

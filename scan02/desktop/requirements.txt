@@ -1,0 +1,4 @@
+numpy>=1.26,<3
+Pillow>=10,<13
+psutil>=6,<8
+pycolmap==4.0.4

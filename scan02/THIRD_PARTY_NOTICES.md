@@ -1,6 +1,9 @@
 Object Scan reconstruction uses independent multiview stereo and colmap-wasm.
 No WebODM code is embedded.
 
+The desktop viewer uses [GaussianSplats3D 0.4.7](https://github.com/mkkellogg/GaussianSplats3D), distributed under the [MIT license](vendor/gaussian/LICENSE). The Three.js PLYLoader corresponds to Three.js r170 and is distributed with its [MIT license](vendor/three/LICENSE).
+
+The local desktop workflow uses [PyCOLMAP](https://github.com/colmap/colmap) and invokes [Brush](https://github.com/ArthurBrussee/brush) as an external program. The repository contains instructions and Python dependencies for the local workflow. It contains no Brush executables or survey inputs.
 
 ## node_modules/colmap-wasm/LICENSE
 BSD 3-Clause License
