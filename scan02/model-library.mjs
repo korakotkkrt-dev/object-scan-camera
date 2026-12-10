@@ -33,6 +33,14 @@ export function saveModel(file, format) {
     return useStore('readwrite', store => store.add(model));
 }
 
+export function saveSharedModels(models) {
+    return useStore('readwrite', store => {
+        let request;
+        for (const model of models) request = store.put(model);
+        return request;
+    });
+}
+
 export function listModels() {
     return useStore('readonly', store => store.getAll());
 }

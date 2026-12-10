@@ -22,7 +22,7 @@ test('HTML launch assets use the current release', async () => {
     assert.ok(html.includes(`0 / ${CAPTURE_LIMIT} ภาพ`));
     assert.ok(html.includes('href="./results/"'));
     const results = await readFile(new URL('../results/index.html',import.meta.url),'utf8');
-    for (const asset of ['results.mjs','style.css','desktop-viewer.mjs','model-library.mjs']) {
+    for (const asset of ['results.mjs','style.css','desktop-viewer.mjs','model-library.mjs','shared-result.mjs']) {
         assert.ok(results.includes(`${asset}?v=${RELEASE}`),asset);
     }
 });

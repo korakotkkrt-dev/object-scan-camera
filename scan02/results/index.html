@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <meta name="theme-color" content="#07161d">
     <title>ผลสแกน · SlopeScan 3D</title>
-    <link rel="stylesheet" href="../style.css?v=20261210-r5">
+    <link rel="stylesheet" href="../style.css?v=20261210-r6">
     <script type="importmap">
-        {"imports":{"three":"../vendor/three/three.module.js","three/addons/controls/OrbitControls.js":"../vendor/three/OrbitControls.js","../desktop-viewer.mjs":"../desktop-viewer.mjs?v=20261210-r5","../config.mjs":"../config.mjs?v=20261210-r5","../model-library.mjs":"../model-library.mjs?v=20261210-r5"}}
+        {"imports":{"three":"../vendor/three/three.module.js","three/addons/controls/OrbitControls.js":"../vendor/three/OrbitControls.js","../desktop-viewer.mjs":"../desktop-viewer.mjs?v=20261210-r6","../config.mjs":"../config.mjs?v=20261210-r6","../model-library.mjs":"../model-library.mjs?v=20261210-r6","../shared-result.mjs":"../shared-result.mjs?v=20261210-r6"}}
     </script>
 </head>
 <body class="library-page">
@@ -25,6 +25,12 @@
             <input type="file" id="modelFiles" accept=".ply,.splat,.ksplat,.spz" multiple hidden>
         </div>
         <p class="library-note">ไฟล์อยู่ในเบราว์เซอร์นี้ หากเปลี่ยนเครื่อง ให้คัดลอกไฟล์โมเดลไปเปิดบนเครื่องนั้นครั้งแรก</p>
+        <section class="library-empty" id="sharedImport" hidden aria-labelledby="sharedHeading">
+            <h2 id="sharedHeading">เปิดชุดผลที่เข้ารหัส</h2>
+            <p>เลือกไฟล์ชุดผลที่ดาวน์โหลดไว้เพื่อเพิ่มโมเดลทั้งหมดในครั้งเดียว</p>
+            <button id="chooseResultPackage" class="primary">เลือกไฟล์ชุดผล</button>
+            <input id="resultPackage" type="file" hidden>
+        </section>
         <p id="libraryStatus" role="status" aria-live="polite">กำลังอ่านรายการผลสแกน…</p>
         <div class="library-empty" id="libraryEmpty" hidden>
             <h2>ยังไม่มีโมเดลที่บันทึกไว้</h2>
@@ -37,6 +43,6 @@
         <div id="localCanvas"></div>
         <div class="localFooter"><span>ลากเพื่อหมุน · เลื่อนหรือบีบนิ้วเพื่อซูม</span><a class="button secondary" id="localDownload" hidden>ดาวน์โหลดไฟล์</a></div>
     </dialog>
-    <script type="module" src="./results.mjs?v=20261210-r5"></script>
+    <script type="module" src="./results.mjs?v=20261210-r6"></script>
 </body>
 </html>

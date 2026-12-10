@@ -1,14 +1,19 @@
 import {fileFormat, wireModelDialog} from '../desktop-viewer.mjs';
-import {deleteModel, getModel, listModels, saveModel} from '../model-library.mjs';
+import {deleteModel, getModel, listModels, saveModel, saveSharedModels} from '../model-library.mjs';
+import {MAX_SHARED_BYTES, parseResultLink, unlockResults} from '../shared-result.mjs';
 
 const $ = id => document.getElementById(id);
 const list = $('modelList');
 const status = $('libraryStatus');
 const picker = $('modelFiles');
 const addButton = $('importModels');
+const packageInput = $('resultPackage');
+const packageButton = $('chooseResultPackage');
 const openModel = wireModelDialog();
 const dateFormat = new Intl.DateTimeFormat('th-TH', {dateStyle: 'medium', timeStyle: 'short'});
 const numberFormat = new Intl.NumberFormat('th-TH', {maximumFractionDigits: 1});
+const temporaryModels = new Map();
+let openingLink = false;
 
 function formatSize(bytes) {
     if (bytes < 1024 ** 2) return `${numberFormat.format(bytes / 1024)} KB`;
@@ -32,7 +37,7 @@ function modelRow(model) {
     view.setAttribute('aria-label', `เปิดดู 3 มิติ ${model.name}`);
     view.onclick = async () => {
         try {
-            const saved = await getModel(model.id);
+            const saved = temporaryModels.get(model.id) || await getModel(model.id);
             if (!saved) throw Error('ไม่พบไฟล์ในผลสแกนแล้ว');
             await openModel(new File([saved.blob], saved.name, {type: saved.blob.type}));
         } catch (error) {
@@ -47,7 +52,7 @@ function modelRow(model) {
         if (!confirm(`นำ “${model.name}” ออกจากผลสแกนในเบราว์เซอร์นี้หรือไม่?`)) return;
         remove.disabled = true;
         try {
-            await deleteModel(model.id);
+            if (!temporaryModels.delete(model.id)) await deleteModel(model.id);
             await refresh('นำไฟล์ออกจากผลสแกนแล้ว');
         } catch (error) {
             status.textContent = `นำไฟล์ออกไม่ได้ · ${error.message}`;
@@ -60,16 +65,68 @@ function modelRow(model) {
 }
 
 async function refresh(message = '') {
+    const modelsById = new Map(temporaryModels);
     try {
-        const models = await listModels();
-        list.replaceChildren(...models.reverse().map(modelRow));
-        $('libraryEmpty').hidden = models.length > 0;
-        status.textContent = message;
+        for (const model of await listModels()) modelsById.set(model.id, model);
     } catch (error) {
-        status.textContent = `อ่านผลสแกนไม่ได้ · ${error.message}`;
+        if (!message) message = `อ่านผลสแกนไม่ได้ · ${error.message}`;
+    }
+    const models = [...modelsById.values()].sort((a,b) => b.savedAt - a.savedAt);
+    list.replaceChildren(...models.map(modelRow));
+    $('libraryEmpty').hidden = models.length > 0 || !$('sharedImport').hidden;
+    status.textContent = message;
+}
+
+async function openResultPackage(file, fragment, token) {
+    openingLink = true;
+    addButton.disabled = true;
+    packageButton.disabled = true;
+    status.textContent = 'กำลังเปิดไฟล์ชุดผล…';
+    try {
+        if (file.size > MAX_SHARED_BYTES) throw Error('Result file too large');
+        const files = await unlockResults(new Uint8Array(await file.arrayBuffer()), token);
+        const savedAt = Date.now();
+        const models = await Promise.all(files.map(async ({name,data}, index) => {
+            const blob = new File([data], name, {type: 'application/octet-stream'});
+            return {id: 'shared:' + token.id + ':' + index, name, size: blob.size, savedAt, blob,
+                    format: await fileFormat(blob)};
+        }));
+        try {
+            await saveSharedModels(models);
+            for (const model of models) temporaryModels.delete(model.id);
+            if (location.hash === fragment) history.replaceState(history.state, '', location.pathname + location.search);
+            $('sharedImport').hidden = !parseResultLink(location.hash);
+        } catch {
+            for (const model of models) temporaryModels.set(model.id, model);
+            return refresh('เปิดผลสแกนแล้ว เบราว์เซอร์นี้เก็บไฟล์ไว้ถาวรไม่ได้ ให้ใช้ลิงก์เดิมเมื่อจะเปิดครั้งถัดไป');
+        }
+        return refresh(`เปิดผลสแกนแล้ว ${models.length} โมเดล`);
+    } catch {
+        return refresh('เปิดชุดผลไม่ได้ กรุณาใช้ไฟล์ที่ตรงกับลิงก์ต้นฉบับ');
+    } finally {
+        addButton.disabled = false;
+        packageButton.disabled = false;
+        openingLink = false;
     }
 }
 
+function showResultImport() {
+    if (openingLink) return;
+    $('sharedImport').hidden = !parseResultLink(location.hash);
+    if ($('sharedImport').hidden && location.hash.startsWith('#result=')) {
+        return refresh('ลิงก์ผลสแกนไม่ครบ กรุณาเปิดจากลิงก์ต้นฉบับอีกครั้ง');
+    }
+    return refresh();
+}
+
+packageButton.onclick = () => packageInput.click();
+packageInput.onchange = () => {
+    const [file] = packageInput.files;
+    packageInput.value = '';
+    const fragment = location.hash;
+    const token = parseResultLink(fragment);
+    if (file && token && !openingLink) void openResultPackage(file, fragment, token);
+};
 addButton.onclick = () => picker.click();
 picker.onchange = async () => {
     const files = Array.from(picker.files);
@@ -99,5 +156,6 @@ picker.onchange = async () => {
     }
 };
 
-window.addEventListener('pageshow', event => { if (event.persisted) void refresh(); });
-void refresh();
+window.addEventListener('pageshow', event => { if (event.persisted) void showResultImport(); });
+window.addEventListener('hashchange', () => { void showResultImport(); });
+void showResultImport();

@@ -11637,7 +11637,7 @@ function sortWorker(self) {
                     memory: new WebAssembly.Memory({
                         initial: totalPagesRequired,
                         maximum: totalPagesRequired,
-                        shared: true,
+                        shared: useSharedMemory,
                     }),
                 }
             };
@@ -11689,25 +11689,11 @@ function createSortWorker(splatCount, useSharedMemory, enableSIMDInSort, integer
         ),
     );
 
-    let sourceWasm = SorterWasm;
-
-    // iOS makes choosing the right WebAssembly configuration tricky :(
-    const iOSSemVer = isIOS() ? getIOSSemever() : null;
-    if (!enableSIMDInSort && !useSharedMemory) {
-        sourceWasm = SorterWasmNoSIMD;
-        // Testing on various devices has shown that even when shared memory is disabled, the WASM module with shared
-        // memory can still be used most of the time -- the exception seems to be iOS devices below 16.4
-        if (iOSSemVer && iOSSemVer.major <= 16 && iOSSemVer.minor < 4) {
-            sourceWasm = SorterWasmNoSIMDNonShared;
-        }
-    } else if (!enableSIMDInSort) {
-        sourceWasm = SorterWasmNoSIMD;
-    } else if (!useSharedMemory) {
-        // Same issue with shared memory as above on iOS devices
-        if (iOSSemVer && iOSSemVer.major <= 16 && iOSSemVer.minor < 4) {
-            sourceWasm = SorterWasmNonShared;
-        }
-    }
+    // SlopeScan patch: the WASM module and its imported memory must agree on sharedness.
+    // GitHub Pages does not enable cross-origin isolation, so use the non-shared sorter there.
+    const sourceWasm = useSharedMemory
+        ? (enableSIMDInSort ? SorterWasm : SorterWasmNoSIMD)
+        : (enableSIMDInSort ? SorterWasmNonShared : SorterWasmNoSIMDNonShared);
 
     const sorterWasmBinaryString = atob(sourceWasm);
     const sorterWasmBytes = new Uint8Array(sorterWasmBinaryString.length);
